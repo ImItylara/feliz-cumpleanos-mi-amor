@@ -32,13 +32,13 @@ const jar=$('#jar'),positions=[{x:15,y:26},{x:68,y:18},{x:38,y:47},{x:77,y:63},{
 const scratchGrid=$('#scratchGrid');CONFIG.cupones.forEach((text,i)=>{const box=document.createElement('div');box.className='scratch';box.innerHTML='<div class="reward"><b>Cupón '+(i+1)+'</b><span>'+text+'</span></div><canvas aria-label="Raspe para descubrir el cupón '+(i+1)+'"></canvas>';scratchGrid.appendChild(box);const canvas=box.querySelector('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});function paint(){if(box.classList.contains('done'))return;const r=box.getBoundingClientRect(),ratio=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*ratio);canvas.height=Math.round(r.height*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);const g=ctx.createLinearGradient(0,0,r.width,r.height);g.addColorStop(0,'#e8d9e1');g.addColorStop(.5,'#fff1f2');g.addColorStop(1,'#d9c9dc');ctx.fillStyle=g;ctx.fillRect(0,0,r.width,r.height);ctx.strokeStyle='#ffffff99';ctx.lineWidth=1;for(let x=-r.height;x<r.width+r.height;x+=16){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+r.height,r.height);ctx.stroke()}ctx.fillStyle='#896a7e';ctx.textAlign='center';ctx.font='700 14px DM Sans, sans-serif';ctx.fillText('RASPE Y DESCUBRA',r.width/2,r.height/2+4)}paint();let down=false,last=null,lastCheck=0;function erase(e){if(!down)return;e.preventDefault();const r=canvas.getBoundingClientRect(),p={x:e.clientX-r.left,y:e.clientY-r.top};ctx.save();ctx.globalCompositeOperation='destination-out';ctx.lineWidth=42;ctx.lineCap='round';ctx.lineJoin='round';if(last){ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke()}else{ctx.beginPath();ctx.arc(p.x,p.y,22,0,Math.PI*2);ctx.fill()}ctx.restore();last=p;const now=performance.now();if(now-lastCheck>240){lastCheck=now;const d=ctx.getImageData(0,0,canvas.width,canvas.height).data;let gone=0,total=0;for(let k=3;k<d.length;k+=32){total++;if(d[k]<80)gone++}if(gone/total>.52){box.classList.add('done');burst(14)}}}canvas.addEventListener('pointerdown',e=>{down=true;last=null;canvas.setPointerCapture(e.pointerId);erase(e)});canvas.addEventListener('pointermove',erase);['pointerup','pointercancel'].forEach(e=>canvas.addEventListener(e,()=>{down=false;last=null}));new ResizeObserver(paint).observe(box)});
 document.querySelectorAll('.candle').forEach((c,i)=>c.onclick=()=>{if(c.classList.contains('off'))return;c.classList.add('off');c.setAttribute('aria-label','Vela apagada');const w=document.createElement('div');w.className='wish show';w.textContent=CONFIG.deseos[i];$('#wishes').appendChild(w);burst(18);if(document.querySelectorAll('.candle.off').length===3){const end=document.createElement('div');end.className='wish show';end.textContent='Cierre los ojitos y pida un deseo, mi princesa. 💫';$('#wishes').appendChild(end);burst(40)}});
 // Configure estos dos valores con el Project URL y la clave anon/public de Supabase.
-const SUPABASE_URL='https://TU-PROYECTO.supabase.co';
-const SUPABASE_ANON_KEY='TU_CLAVE_ANON_PUBLICA';
+const SUPABASE_URL='https://jmnfdnxfvucglsduxqxr.supabase.co';
+const SUPABASE_PUBLIC_KEY='sb_publishable_jkBrILnQ_w5r6KFVLkxOnw_z3mIZDwv';
 const saved=[];
 $('#saveWish').onclick=async()=>{
   const field=$('#future'),wish=field.value.trim(),status=$('#dbStatus');
   if(!wish){field.focus();return}
-  if(SUPABASE_URL.includes('TU-PROYECTO')||SUPABASE_ANON_KEY==='TU_CLAVE_ANON_PUBLICA'){
+  if(!SUPABASE_URL||!SUPABASE_PUBLIC_KEY){
     status.textContent='La cápsula en la nube se conectará al configurar Supabase. ♡';
     return;
   }
@@ -46,7 +46,7 @@ $('#saveWish').onclick=async()=>{
   try{
     const response=await fetch(SUPABASE_URL+'/rest/v1/birthday_wishes',{
       method:'POST',
-      headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+SUPABASE_ANON_KEY,'Prefer':'return=minimal'},
+      headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLIC_KEY,'Prefer':'return=minimal'},
       body:JSON.stringify({wish})
     });
     if(!response.ok) throw new Error('Supabase respondió '+response.status);
